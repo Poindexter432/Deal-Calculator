@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deal Ledger — Wholesale Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Spectral:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg: #12181B;
+    --surface: #1B2226;
+    --surface-2: #212a2e;
+    --border: #34403F;
+    --border-soft: #2A3438;
+    --text: #E9E4D6;
+    --text-muted: #93A19D;
+    --brass: #C99A4B;
+    --brass-dim: #8a6c39;
+    --sage: #8FA876;
+    --rust: #B5563C;
+  }
+
+  *{ box-sizing:border-box; }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+  }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at top, rgba(201,154,75,0.06), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    padding:28px 14px 60px;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .sheet{
+    max-width:480px;
+    margin:0 auto;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    overflow:hidden;
+    box-shadow:0 30px 60px -30px rgba(0,0,0,0.6);
+  }
+
+  .head{
+    padding:26px 24px 20px;
+    border-bottom:1px solid var(--border);
+    position:relative;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.16em;
+    color:var(--brass);
+    text-transform:uppercase;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .eyebrow::before{
+    content:'';
+    width:6px; height:6px;
+    background:var(--brass);
+    border-radius:50%;
+    display:inline-block;
+  }
+  h1{
+    font-family:'Spectral', serif;
+    font-weight:600;
+    font-size:26px;
+    margin:8px 0 4px;
+    letter-spacing:0.01em;
+  }
+  .sub{
+    font-size:13px;
+    color:var(--text-muted);
+    margin:0;
+  }
+
+  .section{
+    padding:20px 24px;
+    border-bottom:1px solid var(--border-soft);
+  }
+  .section-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.1em;
+    color:var(--text-muted);
+    text-transform:uppercase;
+    margin:0 0 14px;
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  .section-label .num{
+    color:var(--brass);
+    font-weight:600;
+  }
+
+  .row{
+    display:flex;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .row:last-child{ margin-bottom:0; }
+  .field{ flex:1; min-width:0; }
+  .field label{
+    display:block;
+    font-size:11px;
+    color:var(--text-muted);
+    margin-bottom:5px;
+  }
+  .field input{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    color:var(--text);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    padding:9px 10px;
+    transition:border-color .15s;
+  }
+  .field input:focus{
+    outline:2px solid var(--brass);
+    outline-offset:1px;
+    border-color:var(--brass);
+  }
+  .field input::placeholder{ color:#5b6663; }
+
+  .comp-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin-bottom:8px;
+  }
+  .comp-label{
+    font-size:11px;
+    color:var(--text-muted);
+    margin-bottom:6px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  .helper-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:14px;
+    padding-top:14px;
+    border-top:1px dashed var(--border-soft);
+  }
+  .helper-row .readout{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--sage);
+  }
+  .helper-row .readout .lbl{
+    color:var(--text-muted);
+    font-size:11px;
+    display:block;
+    margin-bottom:2px;
+  }
+
+  button.ghost{
+    background:transparent;
+    border:1px solid var(--brass-dim);
+    color:var(--brass);
+    font-family:'Inter', sans-serif;
+    font-size:12px;
+    font-weight:600;
+    padding:8px 14px;
+    border-radius:7px;
+    cursor:pointer;
+    transition:background .15s, color .15s;
+  }
+  button.ghost:hover{ background:rgba(201,154,75,0.1); }
+  button.ghost:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+
+  .chip-row{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .chip{
+    flex:1;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text-muted);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    padding:9px 6px;
+    border-radius:8px;
+    cursor:pointer;
+    text-align:center;
+    line-height:1.3;
+    transition:border-color .15s, color .15s;
+  }
+  .chip strong{ display:block; color:var(--text); font-size:13px; }
+  .chip:hover{ border-color:var(--brass-dim); color:var(--text); }
+  .chip:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+
+  .slider-wrap{ margin-top:6px; }
+  .slider-top{
+    display:flex;
+    justify-content:space-between;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--text-muted);
+    margin-bottom:6px;
+  }
+  .slider-top strong{ color:var(--brass); font-size:14px; }
+  input[type="range"]{
+    width:100%;
+    accent-color:var(--brass);
+    height:4px;
+  }
+
+  .result{
+    padding:30px 24px 32px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    background:
+      linear-gradient(180deg, rgba(201,154,75,0.04), transparent);
+  }
+  .stamp{
+    border:3px double var(--brass);
+    border-radius:10px;
+    padding:18px 28px;
+    transform:rotate(-2deg);
+    text-align:center;
+    position:relative;
+  }
+  .stamp .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.18em;
+    color:var(--brass);
+    text-transform:uppercase;
+  }
+  .stamp .amount{
+    font-family:'Spectral', serif;
+    font-weight:700;
+    font-size:38px;
+    color:var(--text);
+    margin:4px 0 2px;
+    letter-spacing:0.01em;
+  }
+  .stamp .formula{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--text-muted);
+  }
+
+  .verdict{
+    margin-top:18px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    padding:8px 16px;
+    border-radius:20px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+  }
+  .verdict.good{ background:rgba(143,168,118,0.15); color:var(--sage); border:1px solid rgba(143,168,118,0.4); }
+  .verdict.bad{ background:rgba(181,86,60,0.15); color:#d98368; border:1px solid rgba(181,86,60,0.4); }
+  .verdict.neutral{ background:var(--surface-2); color:var(--text-muted); border:1px solid var(--border); }
+
+  .bar-wrap{
+    width:100%;
+    margin-top:20px;
+  }
+  .bar-labels{
+    display:flex;
+    justify-content:space-between;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--text-muted);
+    margin-bottom:5px;
+  }
+  .bar-track{
+    height:6px;
+    background:var(--surface-2);
+    border-radius:4px;
+    overflow:hidden;
+    position:relative;
+  }
+  .bar-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--brass-dim), var(--brass));
+    border-radius:4px;
+    transition:width .25s ease;
+  }
+
+  .footnote{
+    text-align:center;
+    font-size:11px;
+    color:#5b6663;
+    padding:16px 24px 0;
+    line-height:1.5;
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+
+  <div class="head">
+    <div class="eyebrow">Field Ledger</div>
+    <h1>Deal Analyzer</h1>
+    <p class="sub">ARV → repairs → maximum allowable offer</p>
+  </div>
+
+  <div class="section">
+    <p class="section-label"><span class="num">01</span> Estimate ARV from sold comps</p>
+
+    <div class="comp-label">Comp 1</div>
+    <div class="comp-grid">
+      <input type="number" inputmode="numeric" placeholder="Sold price $" class="comp-price" oninput="calc()">
+      <input type="number" inputmode="numeric" placeholder="Sqft" class="comp-sqft" oninput="calc()">
+    </div>
+    <div class="comp-label">Comp 2</div>
+    <div class="comp-grid">
+      <input type="number" inputmode="numeric" placeholder="Sold price $" class="comp-price" oninput="calc()">
+      <input type="number" inputmode="numeric" placeholder="Sqft" class="comp-sqft" oninput="calc()">
+    </div>
+    <div class="comp-label">Comp 3</div>
+    <div class="comp-grid">
+      <input type="number" inputmode="numeric" placeholder="Sold price $" class="comp-price" oninput="calc()">
+      <input type="number" inputmode="numeric" placeholder="Sqft" class="comp-sqft" oninput="calc()">
+    </div>
+
+    <div class="helper-row">
+      <div class="readout">
+        <span class="lbl">Avg $ / sqft from comps</span>
+        <span id="avgPpsf">—</span>
+      </div>
+      <button class="ghost" onclick="applyEstimate()">Apply to ARV →</button>
+    </div>
+
+    <div class="row" style="margin-top:14px;">
+      <div class="field">
+        <label>Subject property sqft</label>
+        <input type="number" inputmode="numeric" id="subjectSqft" placeholder="e.g. 1600" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>ARV (editable)</label>
+        <input type="number" inputmode="numeric" id="arv" placeholder="$" oninput="calc()">
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label"><span class="num">02</span> Repair estimate</p>
+
+    <div class="chip-row">
+      <div class="chip" onclick="applyRepair(17)"><strong>$17/sqft</strong>Cosmetic</div>
+      <div class="chip" onclick="applyRepair(30)"><strong>$30/sqft</strong>Moderate</div>
+      <div class="chip" onclick="applyRepair(55)"><strong>$55/sqft</strong>Full gut</div>
+    </div>
+
+    <div class="row" style="margin-top:14px;">
+      <div class="field">
+        <label>Total repair cost (editable)</label>
+        <input type="number" inputmode="numeric" id="repairs" placeholder="$" oninput="calc()">
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label"><span class="num">03</span> Your fee &amp; buyer margin</p>
+
+    <div class="row">
+      <div class="field">
+        <label>Your wholesale fee</label>
+        <input type="number" inputmode="numeric" id="fee" placeholder="$" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>Seller's asking price (optional)</label>
+        <input type="number" inputmode="numeric" id="askPrice" placeholder="$" oninput="calc()">
+      </div>
+    </div>
+
+    <div class="slider-wrap">
+      <div class="slider-top">
+        <span>Buyer margin (% of ARV)</span>
+        <strong id="marginVal">70%</strong>
+      </div>
+      <input type="range" id="margin" min="60" max="80" value="70" oninput="calc()">
+    </div>
+  </div>
+
+  <div class="result">
+    <div class="stamp">
+      <div class="tag">Max Allowable Offer</div>
+      <div class="amount" id="maoAmount">$0</div>
+      <div class="formula">(ARV × margin) − repairs − fee</div>
+    </div>
+
+    <div class="verdict neutral" id="verdict">Enter your numbers above</div>
+
+    <div class="bar-wrap">
+      <div class="bar-labels">
+        <span>MAO as % of ARV</span>
+        <span id="maoPct">0%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <p class="footnote">Rural comps run thin — widen radius and lean on $/sqft when sold counts are low.<br>This is a planning estimate, not a substitute for a contractor walkthrough or formal appraisal.</p>
+
+</div>
+
+<script>
+function num(id){
+  const el = typeof id === 'string' ? document.getElementById(id) : id;
+  const v = parseFloat(el.value);
+  return isNaN(v) ? 0 : v;
+}
+
+function applyEstimate(){
+  const ppsf = computeAvgPpsf();
+  const sqft = num('subjectSqft');
+  if(ppsf > 0 && sqft > 0){
+    document.getElementById('arv').value = Math.round(ppsf * sqft);
+  } else if (ppsf > 0) {
+    document.getElementById('arv').value = Math.round(ppsf);
+  }
+  calc();
+}
+
+function applyRepair(rate){
+  const sqft = num('subjectSqft');
+  if(sqft > 0){
+    document.getElementById('repairs').value = Math.round(rate * sqft);
+  }
+  calc();
+}
+
+function computeAvgPpsf(){
+  const prices = document.querySelectorAll('.comp-price');
+  const sqfts = document.querySelectorAll('.comp-sqft');
+  let total = 0, count = 0;
+  for(let i=0;i<prices.length;i++){
+    const p = num(prices[i]);
+    const s = num(sqfts[i]);
+    if(p > 0 && s > 0){
+      total += (p/s);
+      count++;
+    }
+  }
+  return count > 0 ? total/count : 0;
+}
+
+function fmt(n){
+  return '$' + Math.round(n).toLocaleString('en-US');
+}
+
+function calc(){
+  const ppsf = computeAvgPpsf();
+  document.getElementById('avgPpsf').textContent = ppsf > 0 ? fmt(ppsf) : '—';
+
+  const arv = num('arv');
+  const repairs = num('repairs');
+  const fee = num('fee');
+  const marginPct = num('margin');
+  document.getElementById('marginVal').textContent = marginPct + '%';
+
+  const mao = (arv * (marginPct/100)) - repairs - fee;
+  const maoDisplay = Math.max(mao, 0);
+  document.getElementById('maoAmount').textContent = fmt(maoDisplay);
+
+  const pctOfArv = arv > 0 ? (maoDisplay/arv)*100 : 0;
+  document.getElementById('maoPct').textContent = Math.round(pctOfArv) + '%';
+  document.getElementById('barFill').style.width = Math.min(pctOfArv,100) + '%';
+
+  const verdictEl = document.getElementById('verdict');
+  const ask = num('askPrice');
+
+  if(arv <= 0){
+    verdictEl.className = 'verdict neutral';
+    verdictEl.textContent = 'Enter your numbers above';
+  } else if(ask > 0){
+    if(ask <= mao){
+      verdictEl.className = 'verdict good';
+      verdictEl.textContent = 'Ask is at or below max offer ✓';
+    } else {
+      const over = ask - mao;
+      verdictEl.className = 'verdict bad';
+      verdictEl.textContent = fmt(over) + ' over your max — negotiate or walk';
+    }
+  } else if (mao > 0) {
+    verdictEl.className = 'verdict good';
+    verdictEl.textContent = 'Max offer calculated';
+  } else {
+    verdictEl.className = 'verdict bad';
+    verdictEl.textContent = 'No margin left at this ARV/repair level';
+  }
+}
+
+calc();
+</script>
+
+</body>
+</html>
